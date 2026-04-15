@@ -1,0 +1,117 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}Dashboard{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <div class="sidebar">
+    <h2>Inventmanage</h2>
+
+    <!-- Dashboard -->
+    {% if request.user.is_superuser %}
+        <a href="{% url 'admin_dashboard' %}" class="{% if request.path == '/admin-dashboard/' %}active{% endif %}">
+            Dashboard
+        </a>
+    {% else %}
+        <a href="{% url 'user_dashboard' %}" class="{% if request.path == '/user-dashboard/' %}active{% endif %}">
+            Dashboard
+        </a>
+    {% endif %}
+
+    <!-- Inventory (visible for ALL users) -->
+    <a href="{% url 'inventory_page' %}" class="{% if request.path == '/inventory/' %}active{% endif %}">
+        Inventory
+    </a>
+
+    <!-- Admin Only -->
+    {% if request.user.is_superuser %}
+        <a href="{% url 'orders' %}" class="{% if request.path == '/orders/' %}active{% endif %}">
+            Orders
+        </a>
+
+        <a href="{% url 'reports' %}" class="{% if request.path == '/reports/' %}active{% endif %}">
+            Reports
+        </a>
+    {% endif %}
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+
+        <!-- Topbar -->
+        <div class="topbar">
+            <div class="profile">
+                👤 {{ request.user.username }}
+                <span class="role">
+                    {% if request.user.is_superuser %}Admin{% else %}User{% endif %}
+                </span>
+                | <a href="{% url 'logout' %}" class="logout">Logout</a>
+            </div>
+        </div>
+
+        <!-- Page Content -->
+        {% block content %}
+        {% endblock %}
+
+    </div>
+</div>
+
+<!-- 🔥 POPUP MESSAGES -->
+{% if messages %}
+<div id="toast-container">
+    {% for message in messages %}
+        <div class="popup-msg">
+            {{ message }}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- 🔴 DELETE MODAL -->
+<div id="deleteModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; padding:20px; border-radius:10px; width:300px; margin:15% auto; text-align:center;">
+        <p>⚠️ Are you sure you want to delete?</p>
+
+        <button onclick="confirmYes()" class="btn delete">Yes</button>
+        <button onclick="confirmNo()" class="btn edit">Cancel</button>
+    </div>
+</div>
+
+<!-- 🔥 DELETE SCRIPT -->
+<script>
+let deleteUrl = "";
+
+function showDeleteModal(url) {
+    deleteUrl = url;
+    document.getElementById("deleteModal").style.display = "block";
+}
+
+function confirmYes() {
+    window.location.href = deleteUrl;
+}
+
+function confirmNo() {
+    document.getElementById("deleteModal").style.display = "none";
+}
+</script>
+
+<!-- 🔥 AUTO HIDE POPUPS -->
+<script>
+setTimeout(() => {
+    const messages = document.querySelectorAll('.popup-msg');
+    messages.forEach(msg => {
+        msg.style.transition = "0.5s";
+        msg.style.opacity = "0";
+        setTimeout(() => msg.remove(), 500);
+    });
+}, 3000);
+</script>
+
+</body>
+</html>

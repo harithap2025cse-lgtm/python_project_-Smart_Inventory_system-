@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Product Form</h2>
+
+<div class="card form-card">
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <!-- 🔴 FORM ERRORS -->
+        {% if form.errors %}
+            <div style="background:#ffe6e6; color:red; padding:10px; border-radius:5px; margin-bottom:10px;">
+                <strong>⚠️ Please fix the following errors:</strong>
+                <ul>
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li>{{ field.label }}: {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <!-- Fields -->
+        <label><b>Name:</b></label>
+        {{ form.name }}
+
+        <label><b>Category:</b></label>
+        {{ form.category }}
+
+        <label><b>Quantity:</b></label>
+        {{ form.quantity }}
+
+        <label><b>Price:</b></label>
+        {{ form.price }}
+
+        <label><b>Reorder Level:</b></label>
+        {{ form.reorder_level }}
+
+        <!-- Buttons -->
+        <div class="form-buttons">
+            <button class="btn add">Save</button>
+            <a href="{% url 'inventory_page' %}" class="btn cancel">Cancel</a>
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

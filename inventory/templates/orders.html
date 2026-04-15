@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Orders</h2>
+
+<!-- 🔍 FILTER BAR -->
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+
+    <!-- Search -->
+    <input type="text" id="searchInput" placeholder="Search..." class="search-box">
+
+    <!-- Date range -->
+    <input type="date" id="fromDate" class="search-box">
+    <input type="date" id="toDate" class="search-box">
+
+    <!-- Button -->
+    <a href="{% url 'create_order' %}" class="btn add">+ Create Order</a>
+
+</div>
+
+<div class="table-box">
+
+<table>
+    <tr>
+        <th>Product</th>
+        <th>Quantity</th>
+        <th>Total Price</th>
+        <th>Date</th>
+        <th>Action</th>
+    </tr>
+
+    {% if orders %}
+        {% for o in orders %}
+        <tr class="order-row"
+            data-date="{{ o.date|date:'Y-m-d' }}"
+            data-text="{{ o.product.name }} {{ o.quantity }}"
+            data-price="{{ o.total_price }}">
+
+            <td>{{ o.product.name }}</td>
+            <td>{{ o.quantity }}</td>
+
+            <td>₹ {{ o.total_price }}</td>
+
+            <td>{{ o.date|date:"Y-m-d H:i" }}</td>
+
+            <td>
+                <a href="#"
+                   class="btn delete"
+                   onclick="showDeleteModal('{% url 'delete_order' o.id %}')">
+                   Delete
+                </a>
+            </td>
+        </tr>
+        {% endfor %}
+
+        <!-- 💰 TOTAL SALES -->
+        <tr style="font-weight:bold; background:#f1f1f1;">
+            <td colspan="2">Total Sales</td>
+            <td colspan="3">₹ <span id="totalSales">{{ total_sales }}</span></td>
+        </tr>
+
+    {% else %}
+        <tr>
+            <td colspan="5" class="empty-msg">
+                🚫 No orders yet
+            </td>
+        </tr>
+    {% endif %}
+</table>
+
+</div>
+
+<!-- 🔥 COMBINED FILTER SCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("searchInput");
+    const fromDate = document.getElementById("fromDate");
+    const toDate = document.getElementById("toDate");
+    const totalDisplay = document.getElementById("totalSales");
+
+    function applyFilters() {
+        const searchValue = searchInput.value.toLowerCase();
+        const from = fromDate.value;
+        const to = toDate.value;
+
+        const rows = document.querySelectorAll(".order-row");
+
+        let total = 0;
+
+        rows.forEach(row => {
+            const text = row.dataset.text.toLowerCase();
+            const date = row.dataset.date;
+            const price = parseFloat(row.dataset.price);
+
+            let show = true;
+
+            // 🔍 Search filter
+            if (!text.includes(searchValue)) {
+                show = false;
+            }
+
+            // 📅 Date filter
+            if (from && date < from) {
+                show = false;
+            }
+
+            if (to && date > to) {
+                show = false;
+            }
+
+            if (show) {
+                row.style.display = "table-row";
+                total += price;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        // 💰 Update total dynamically
+        totalDisplay.innerText = total;
+    }
+
+    // Events
+    searchInput.addEventListener("keyup", applyFilters);
+    fromDate.addEventListener("change", applyFilters);
+    toDate.addEventListener("change", applyFilters);
+
+});
+</script>
+
+{% endblock %}

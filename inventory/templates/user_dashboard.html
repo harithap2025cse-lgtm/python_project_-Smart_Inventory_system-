@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>User Dashboard</h2>
+
+<div class="cards">
+    <div class="card">
+        Current Stock<br><b>{{ total_stock }}</b>
+    </div>
+    <div class="card">
+        Total Products<br><b>{{ products|length }}</b>
+    </div>
+    <div class="card">
+        Low Stock<br><b>{{ low_stock }}</b>
+    </div>
+</div>
+
+{% if products %}
+<div class="charts">
+    <div class="chart-box">
+        <canvas id="barChart"></canvas>
+    </div>
+    <div class="chart-box">
+        <canvas id="pieChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<div class="table-box">
+    <div class="table-header">
+        <h3>Product List</h3>
+        <input type="text" id="searchInput" placeholder="Search..." class="search-box">
+    </div>
+
+    <table>
+        <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Price</th>
+        </tr>
+
+        {% for p in products %}
+        <tr>
+            <td>{{ p.name }}</td>
+            <td>{{ p.category }}</td>
+            <td>{{ p.quantity }}</td>
+            <td>{{ p.price }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<!-- 🔥 SAME CHART SCRIPT AS ADMIN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const names = {{ names|safe }};
+    const quantities = {{ quantities|safe }};
+
+    if (!names.length) return;
+
+    new Chart(document.getElementById("barChart"), {
+        type: 'bar',
+        data: {
+            labels: names,
+            datasets: [{
+                label: 'Stock',
+                data: quantities,
+                backgroundColor: '#4e73df'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    new Chart(document.getElementById("pieChart"), {
+        type: 'pie',
+        data: {
+            labels: names,
+            datasets: [{
+                data: quantities
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+});
+</script>
+
+{% endblock %}

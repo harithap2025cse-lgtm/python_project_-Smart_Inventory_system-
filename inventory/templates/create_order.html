@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Create Order</h2>
+
+<div class="card form-card">
+
+    <form method="POST" onsubmit="return validateOrder()">
+        {% csrf_token %}
+
+        <!-- Product -->
+        <label><b>Product:</b></label>
+        {{ form.product }}
+
+        <!-- Stock Info -->
+        <p id="stock-info" style="color:blue; font-size:14px;"></p>
+
+        <!-- Quantity -->
+        <label><b>Quantity:</b></label>
+        {{ form.quantity }}
+
+        <!-- Hint -->
+        <p style="color: gray; font-size: 14px;">
+            (Enter quantity less than available stock)
+        </p>
+
+        <!-- Buttons -->
+        <div class="form-buttons">
+            <button type="submit" class="btn add">Place Order</button>
+            <a href="{% url 'orders' %}" class="btn cancel">Cancel</a>
+        </div>
+
+    </form>
+
+</div>
+
+<!-- 🔥 SCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const productSelect = document.getElementById("id_product");
+    const quantityInput = document.getElementById("id_quantity");
+    const stockInfo = document.getElementById("stock-info");
+
+    const stockData = {
+        {% for p in products %}
+        "{{ p.id }}": {{ p.quantity }},
+        {% endfor %}
+    };
+
+    function updateStock() {
+        const selected = productSelect.value;
+
+        if (selected && stockData[selected] !== undefined) {
+            stockInfo.innerText = "Available stock: " + stockData[selected];
+        } else {
+            stockInfo.innerText = "";
+        }
+    }
+
+    // Show stock on change
+    productSelect.addEventListener("change", updateStock);
+
+    // Show stock on page load (if already selected)
+    updateStock();
+
+    // Validation
+    window.validateOrder = function () {
+        const selected = productSelect.value;
+        const qty = parseInt(quantityInput.value);
+
+        if (!selected) {
+            alert("Please select a product");
+            return false;
+        }
+
+        if (!qty || qty <= 0) {
+            alert("Enter valid quantity");
+            return false;
+        }
+
+        if (stockData[selected] !== undefined && qty > stockData[selected]) {
+            alert("❌ Not enough stock!");
+            return false;
+        }
+
+        return true;
+    };
+
+});
+</script>
+
+{% endblock %}

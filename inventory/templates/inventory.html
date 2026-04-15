@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Inventory</h2>
+
+<!-- 👑 ADMIN ONLY -->
+{% if request.user.is_superuser %}
+<a href="{% url 'add_product' %}" class="btn add">+ Add Product</a>
+{% endif %}
+
+<!-- 🔍 FILTER CONTROLS -->
+<div style="display:flex; gap:10px; flex-wrap:wrap; margin:10px 0;">
+
+    <!-- Search -->
+    <input type="text" id="searchInput" placeholder="Search..." class="search-box">
+
+    <!-- Category -->
+    <select id="categoryFilter" class="search-box">
+        <option value="all">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+    </select>
+
+    <!-- Stock Filter -->
+    <select id="stockFilter" class="search-box">
+        <option value="all">All Stock</option>
+        <option value="low">Low Stock</option>
+    </select>
+
+</div>
+
+<div class="table-box">
+
+<table>
+    <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Quantity</th>
+        <th>Price</th>
+        <th>Reorder Level</th>
+
+        {% if request.user.is_superuser %}
+        <th>Actions</th>
+        {% endif %}
+    </tr>
+
+    {% if products %}
+        {% for p in products %}
+        <tr class="product-row {% if p.quantity < p.reorder_level %}low-stock low-row{% endif %}"
+            data-name="{{ p.name }}"
+            data-category="{{ p.category }}"
+            data-quantity="{{ p.quantity }}">
+
+            <td>{{ p.name }}</td>
+            <td>{{ p.category }}</td>
+
+            <td class="{% if p.quantity < p.reorder_level %}low{% endif %}">
+                {{ p.quantity }}
+            </td>
+
+            <td>{{ p.price }}</td>
+            <td>{{ p.reorder_level }}</td>
+
+            <!-- 👑 ADMIN ONLY -->
+            {% if request.user.is_superuser %}
+            <td>
+                <a href="{% url 'update_product' p.id %}" class="btn edit">Edit</a>
+
+                <a href="#"
+                   class="btn delete"
+                   onclick="showDeleteModal('{% url 'delete_product' p.id %}')">
+                   Delete
+                </a>
+            </td>
+            {% endif %}
+
+        </tr>
+        {% endfor %}
+    {% else %}
+        <tr>
+            <td colspan="{% if request.user.is_superuser %}6{% else %}5{% endif %}" class="empty-msg">
+                🚫 No products available
+            </td>
+        </tr>
+    {% endif %}
+</table>
+
+</div>
+
+<!-- 🔥 SCRIPT -->
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("searchInput");
+    const categoryFilter = document.getElementById("categoryFilter");
+    const stockFilter = document.getElementById("stockFilter");
+
+    function applyFilters() {
+        const searchValue = searchInput.value.toLowerCase();
+        const categoryValue = categoryFilter.value.toLowerCase();
+        const stockValue = stockFilter.value;
+
+        const rows = document.querySelectorAll(".product-row");
+
+        rows.forEach(row => {
+            const name = row.dataset.name.toLowerCase();
+            const category = row.dataset.category.toLowerCase();
+            const isLow = row.classList.contains("low-stock");
+
+            let show = true;
+
+            // 🔍 Search
+            if (!name.includes(searchValue)) show = false;
+
+            // 📊 Category
+            if (categoryValue !== "all" && category !== categoryValue) {
+                show = false;
+            }
+
+            // 🔴 Low stock
+            if (stockValue === "low" && !isLow) {
+                show = false;
+            }
+
+            row.style.display = show ? "table-row" : "none";
+        });
+    }
+
+    // Events
+    searchInput.addEventListener("keyup", applyFilters);
+    categoryFilter.addEventListener("change", applyFilters);
+    stockFilter.addEventListener("change", applyFilters);
+
+});
+</script>
+
+{% endblock %}

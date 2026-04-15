@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h2>Reports</h2>
+
+<!-- 💰 TOTAL SALES -->
+<div class="card">
+    <h3>Total Sales</h3>
+    <h2 style="color:green;">₹ <span id="totalSales">{{ total_sales }}</span></h2>
+</div>
+
+<div style="display:flex; gap:10px; margin-bottom:10px; align-items:center;">
+
+    <!-- Mode -->
+    <select id="filterType" class="search-box">
+        <option value="all">All</option>
+        <option value="day">Single Day</option>
+        <option value="month">Month</option>
+    </select>
+
+    <!-- Date -->
+    <input type="date" id="dateInput" class="search-box" style="display:none;">
+
+    <!-- Month -->
+    <input type="month" id="monthInput" class="search-box" style="display:none;">
+
+    <button onclick="applyFilter()" class="btn add">Filter</button>
+    <button onclick="resetFilter()" class="btn edit">Reset</button>
+
+</div>
+
+<!-- 📊 BAR CHART -->
+<div class="charts">
+    <div class="chart-box" style="width:100%;">
+        <canvas id="barChart"></canvas>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+const rawData = JSON.parse('{{ raw_orders|escapejs }}');
+let barChart;
+
+// 🔄 SHOW/HIDE INPUT
+document.getElementById("filterType").addEventListener("change", function () {
+    const type = this.value;
+
+    document.getElementById("dateInput").style.display = (type === "day") ? "block" : "none";
+    document.getElementById("monthInput").style.display = (type === "month") ? "block" : "none";
+});
+
+// 📊 UPDATE CHART
+function updateChart(data) {
+
+    let grouped = {};
+    let total = 0;
+
+    data.forEach(o => {
+        grouped[o.name] = (grouped[o.name] || 0) + o.quantity;
+        total += o.price * o.quantity;
+    });
+
+    const sorted = Object.entries(grouped).sort((a,b)=>b[1]-a[1]);
+    const names = sorted.map(x=>x[0]);
+    const quantities = sorted.map(x=>x[1]);
+
+    document.getElementById("totalSales").innerText = total;
+
+    if (barChart) barChart.destroy();
+
+    barChart = new Chart(document.getElementById("barChart"), {
+        type: 'bar',
+        data: {
+            labels: names,
+            datasets: [{
+                label: 'Products Sold',
+                data: quantities,
+                backgroundColor: '#f39c12'
+            }]
+        }
+    });
+}
+
+// 🔍 APPLY FILTER
+function applyFilter() {
+
+    const type = document.getElementById("filterType").value;
+    let filtered = rawData;
+
+    if (type === "day") {
+        const date = document.getElementById("dateInput").value;
+        if (!date) return alert("Select a date");
+        filtered = rawData.filter(o => o.date === date);
+    }
+
+    else if (type === "month") {
+        const month = document.getElementById("monthInput").value;
+        if (!month) return alert("Select a month");
+        filtered = rawData.filter(o => o.date.startsWith(month));
+    }
+
+    updateChart(filtered);
+}
+
+// 🔄 RESET
+function resetFilter() {
+    document.getElementById("filterType").value = "all";
+    document.getElementById("dateInput").style.display = "none";
+    document.getElementById("monthInput").style.display = "none";
+
+    updateChart(rawData);
+}
+
+// Initial
+updateChart(rawData);
+
+</script>
+
+{% endblock %}
